@@ -55,6 +55,19 @@ app.get('/_blob/:id', async (q, r) => { const f = await db.leggiFoto(q.params.id
 app.delete('/api/foto/:id', async (q, r) => { await db.eliminaFoto(q.params.id); r.json({ ok: true }); });
 app.get('/api/foto-prodotto', async (q, r) => { try { const f = await fotoProdotto(String(q.query.url || '')); r.set({ 'content-type': f.tipo, 'cache-control': 'no-store' }).send(f.corpo); } catch (e) { console.log('foto prodotto:', e.message); r.status(404).json({ code: 'non_trovata' }); } });
 
+/* meteo di oggi (Open-Meteo, gratuito e senza chiave). La posizione è arrotondata a circa 1 km e non viene salvata. */
+app.get('/api/meteo', async (q, r) => {
+  const lat = Number(q.query.lat), lon = Number(q.query.lon);
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return r.status(400).json({ code: 'invalid_request' });
+  try {
+    const f = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=apparent_temperature&daily=apparent_temperature_max,apparent_temperature_min,precipitation_probability_max&timezone=auto&forecast_days=1`, { signal: AbortSignal.timeout(8000) });
+    if (!f.ok) throw new Error('stato ' + f.status);
+    const m = await f.json(), v = [m.current.apparent_temperature, m.daily.apparent_temperature_min[0], m.daily.apparent_temperature_max[0], m.daily.precipitation_probability_max[0] ?? 0].map(x => Math.round(x));
+    if (!v.every(Number.isFinite)) throw new Error('risposta inattesa');
+    r.set('cache-control', 'no-store').json({ percepita: v[0], min: v[1], max: v[2], pioggia: v[3] });
+  } catch (e) { console.log('meteo:', e.message); r.status(502).json({ code: 'upstream_error' }); }
+});
+
 /* Claude: la richiesta parte e il telefono chiede ogni tanto se è pronta, così non si perde se lo schermo si spegne */
 const lavori = new Map();
 app.get('/api/ai', (q, r) => r.json({ pronta: pronta() }));

@@ -33,5 +33,8 @@ sample.json = async (prompt, { images = [], webSearch, signal } = {}) => {
 const ai = api('/api/ai').then(r => r.json()).then(x => x.pronta, () => false);
 window.claude = { use: async n => n === 'sample' ? ((await ai) ? sample : null) : ({ db, assets })[n] ?? null };
 window.fotoProdotto = async url => (await api('/api/foto-prodotto?url=' + encodeURIComponent(url))).blob();
+window.meteo = async (lat, lon) => (await api(`/api/meteo?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)).json();
+// tornando sull'app rilegge i dati, così telefono e PC restano allineati
+addEventListener('visibilitychange', () => { if (!document.hidden) Object.keys(subs).forEach(c => rileggi(c).catch(() => {})); });
 addEventListener('DOMContentLoaded', () => document.getElementById('esci').onclick = async () => { await api('/api/esci', { method: 'POST' }); location.href = '/entra.html'; });
 }
