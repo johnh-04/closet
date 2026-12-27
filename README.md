@@ -1,18 +1,36 @@
 # Il mio armadio
 
-Armadio virtuale: fotografi i tuoi capi, li ritrovi su asta, ripiani e cassetti, componi gli outfit a mano o con uno stylist.
+Armadio virtuale personale: trova i capi nelle foto, li mostra tutti nello stesso formato, compila le etichette cercandole online e compone outfit.
 
-- **Riconoscimento dalle foto** di categoria, marca, taglia, materiali e colore (API di Anthropic).
-- **Outfit** creati a mano, completati in automatico o proposti dallo stylist per occasione, stile e temperatura.
-- **Nessun server**: capi e foto restano nel browser (IndexedDB). Backup ed esportazione in Impostazioni.
+HTML · CSS · JavaScript · Node · MySQL
 
-## Uso
+```
+public/index.html    interfaccia e logica dell'app
+public/garments.js   disegna i capi puliti
+public/cloud.js      collega l'app al server
+server.js            accesso, dati, foto, richieste a Claude
+db.js                MySQL (tabelle create da sole al primo avvio)
+ai.js                Claude, tramite Agent SDK
+prodotto.js          foto ufficiale dalla pagina del prodotto
+Dockerfile           per Railway
+```
 
-Sito statico, senza build: `python3 -m http.server` e apri `http://localhost:8000`.
+## Variabili su Railway
 
-Per le funzioni AI inserisci la tua chiave API di Anthropic in **Impostazioni**. Viene salvata solo nel tuo browser e inviata solo ad `api.anthropic.com`. Non metterla mai nel codice o nel repository. Senza chiave l'app funziona con compilazione manuale e abbinamento automatico.
+```
+MYSQLHOST / MYSQLPORT / MYSQLDATABASE / MYSQLUSER / MYSQLPASSWORD   → dal servizio MySQL
+SITE_PASSWORD             password per entrare (lunga)
+CLAUDE_CODE_OAUTH_TOKEN   creato con: claude setup-token
+AI_MODEL                  facoltativa, predefinito: sonnet
+```
 
-## File
+Password e token stanno solo su Railway, mai nella repo (che è pubblica).
+Il token è personale: l'app è pensata per un solo utente, il titolare dell'abbonamento Claude. Per aprirla ad altri serve una chiave API (`ANTHROPIC_API_KEY`).
 
-- `index.html`: interfaccia e logica
-- `standalone.js`: archivio locale, chiamate all'API, backup
+## In locale
+
+```
+npm install
+mysql -u root -p -e "CREATE DATABASE armadio"
+SITE_PASSWORD=prova MYSQLUSER=root MYSQLPASSWORD=... node server.js
+```
